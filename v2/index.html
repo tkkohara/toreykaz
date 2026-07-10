@@ -4,28 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Torey Kohara — Works Manual</title>
-<meta name="description" content="Torey Kohara. Director, cinematographer, writer. Los Angeles, California.">
+<meta name="description" content="Torey Kohara. Films and scripts. Los Angeles, California.">
+<meta name="robots" content="noindex, nofollow">
 <!--
   ══════════════════════════════════════════════════════════════
   TOREY KOHARA — WORKS MANUAL (TKH 1430.2)
-  Secondary page. Lives at /v2/ so the primary toreykohara.com
-  page is untouched until this is ready to promote.
+  Secondary page at /v2/ — the primary toreykohara.com page is
+  untouched until this is ready to promote.
 
   Design language: NASA Graphics Standards Manual, NHB 1430.2,
-  January 1976 (Danne & Blackburn). Helvetica only, hairline
-  rules, numbered sections, red/black/gray on white.
+  January 1976. Helvetica only, hairline rules, numbered
+  sections, PMS 185 red / black / gray on white.
 
-  All copy is factual credit data — edit freely in plain HTML.
-  Facts compiled from public records (IMDB, Furlined/LBB/shots
-  announcements, first-party posts). Correct anything that the
-  primary site states differently.
+  CONTENT: the film and script rows below are EMPTY SLOTS.
+  Fill each ".slot" row with the titles exactly as they appear
+  on the toreykohara.com main page, then delete this note.
   ══════════════════════════════════════════════════════════════
 -->
 <style>
   :root{
-    --red:#E4002B;          /* PMS 185 — the manual's red */
+    --red:#E4002B;          /* PMS 185 */
     --ink:#111111;
-    --gray:#B3B2B2;         /* PMS 421-ish support gray */
+    --gray:#B3B2B2;
     --gray-lt:#D9D8D6;
     --paper:#FFFFFF;
     --hair:1px solid var(--ink);
@@ -45,13 +45,12 @@
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1180px;margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
 
-  /* ── worm wordmark ── */
   .worm{display:block;height:auto}
 
-  /* ───────────────── cover ───────────────── */
+  /* ── cover ── */
   .cover{
     background:#0e0e0e;color:#fff;
-    min-height:92vh;
+    min-height:88vh;
     display:flex;flex-direction:column;justify-content:space-between;
     padding-top:clamp(48px,9vh,110px);
     padding-bottom:clamp(36px,7vh,80px);
@@ -68,12 +67,8 @@
     font-weight:700;letter-spacing:-.01em;line-height:1.12;
   }
   .cover h1 span{font-weight:400;color:var(--gray)}
-  .cover .doc-no{
-    margin-top:1.2em;
-    font-size:clamp(.78rem,1.1vw,.95rem);color:var(--gray);
-  }
 
-  /* ───────────────── manual page scaffolding ───────────────── */
+  /* ── page scaffolding ── */
   .page{padding-top:clamp(44px,7vh,72px);padding-bottom:clamp(64px,10vh,120px)}
   .page + .page{border-top:var(--hair)}
   .folio{
@@ -88,22 +83,16 @@
     font-size:clamp(1.7rem,3.6vw,3rem);
     font-weight:700;letter-spacing:-.015em;line-height:1.05;
   }
-  .sec-intro{
-    margin-top:1em;max-width:60ch;
-    font-size:clamp(.92rem,1.25vw,1.05rem);
-  }
+  .sec-intro{margin-top:1em;max-width:60ch;font-size:clamp(.92rem,1.25vw,1.05rem)}
   .cols{
     margin-top:2.6em;
     display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2.4vw,32px);
   }
-
-  /* numbered spec paragraphs */
   .spec{font-size:.9rem;line-height:1.5}
   .spec .n{font-weight:700;color:var(--red);margin-right:.6em}
   .spec + .spec{margin-top:1.1em}
-  .cap{font-size:.72rem;color:#555;line-height:1.45}
 
-  /* ───────────────── 1: logotype plates ───────────────── */
+  /* ── logotype plates ── */
   .plates{grid-column:1/8;display:grid;gap:clamp(14px,2vw,24px)}
   .plate{
     border:var(--hair);position:relative;
@@ -114,12 +103,8 @@
   .plate.on-white{color:var(--red)}
   .plate.on-gray{background:var(--gray-lt);color:var(--ink)}
   .plate.on-black{background:#0e0e0e;color:#fff;border-color:#0e0e0e}
-  .plate .mark{
-    position:absolute;font-size:.66rem;color:#555;
-    left:10px;top:8px;
-  }
+  .plate .mark{position:absolute;font-size:.66rem;color:#555;left:10px;top:8px}
   .plate.on-black .mark{color:var(--gray)}
-  /* registration cross marks — reproduction-art flavor */
   .plate .reg{position:absolute;width:11px;height:11px;color:inherit;opacity:.55}
   .plate .reg::before,.plate .reg::after{content:"";position:absolute;background:currentColor}
   .plate .reg::before{left:5px;top:0;width:1px;height:11px}
@@ -127,13 +112,10 @@
   .plate .reg.tl{left:6px;top:6px}.plate .reg.tr{right:6px;top:6px}
   .plate .reg.bl{left:6px;bottom:6px}.plate .reg.br{right:6px;bottom:6px}
   .spec-col{grid-column:8/13}
-  .ident{
-    margin-top:2.2em;border-top:var(--hair);
-  }
+  .ident{margin-top:2.2em;border-top:var(--hair)}
   .ident .row{
     display:grid;grid-template-columns:11ch 1fr;gap:1em;
-    padding:.55em 0;border-bottom:var(--hair);
-    font-size:.9rem;
+    padding:.55em 0;border-bottom:var(--hair);font-size:.9rem;
   }
   .ident .k{font-weight:700}
   @media(max-width:820px){
@@ -141,67 +123,19 @@
     .spec-col{grid-column:1/13}
   }
 
-  /* ───────────────── 2: film table ───────────────── */
+  /* ── works tables ── */
   .table{grid-column:1/13;border-top:2px solid var(--ink)}
   .tr{
     display:grid;
-    grid-template-columns:7ch minmax(0,1.5fr) 9ch minmax(0,1fr) minmax(0,1fr);
+    grid-template-columns:7ch minmax(0,1fr);
     gap:1.2em;align-items:baseline;
-    padding:.8em 0;border-bottom:var(--hair);
-    font-size:.92rem;
+    padding:.85em 0;border-bottom:var(--hair);
   }
-  .tr.head{
-    font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
-    border-bottom:var(--hair);padding:.5em 0;
-  }
-  .tr .fig{font-weight:700;color:var(--red)}
-  .tr .title{font-weight:700;font-size:clamp(1rem,1.6vw,1.25rem);letter-spacing:-.01em}
-  .tr .dim{color:#555}
-  @media(max-width:720px){
-    .tr{grid-template-columns:7ch 1fr 1fr}
-    .tr .c4,.tr .c5{grid-column:2/-1}
-    .tr.head .c4,.tr.head .c5{display:none}
-  }
+  .tr .fig{font-weight:700;color:var(--red);font-size:.9rem}
+  .tr .title{font-weight:700;font-size:clamp(1.05rem,1.8vw,1.4rem);letter-spacing:-.01em}
+  .tr.slot .title{color:var(--gray);font-weight:400;font-style:italic}
 
-  /* ───────────────── 3: clients / applications ───────────────── */
-  .apps{grid-column:1/9;border-top:2px solid var(--ink)}
-  .app{
-    display:grid;grid-template-columns:7ch 1fr;gap:1.2em;
-    padding:.7em 0;border-bottom:var(--hair);
-    font-size:clamp(1rem,1.8vw,1.35rem);font-weight:700;letter-spacing:-.01em;
-  }
-  .app .fig{font-size:.9rem;font-weight:700;color:var(--red)}
-  .side-col{grid-column:9/13}
-  .side-block{border-top:2px solid var(--ink);padding-top:.8em}
-  .side-block + .side-block{margin-top:2em}
-  .side-block h3{
-    font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
-    margin-bottom:.7em;
-  }
-  .side-block ul{list-style:none}
-  .side-block li{
-    font-size:.9rem;padding:.35em 0;border-bottom:1px solid var(--gray-lt);
-  }
-  @media(max-width:820px){
-    .apps{grid-column:1/13}
-    .side-col{grid-column:1/13}
-  }
-
-  /* ───────────────── 4: writing ───────────────── */
-  .prog{grid-column:1/13;border-top:2px solid var(--ink)}
-  .prog .tr2{
-    display:grid;grid-template-columns:7ch minmax(0,1.2fr) minmax(0,2fr);
-    gap:1.2em;padding:1em 0;border-bottom:var(--hair);align-items:baseline;
-  }
-  .prog .title{font-weight:700;font-size:clamp(1.05rem,1.8vw,1.4rem);letter-spacing:-.01em}
-  .prog .desc{font-size:.9rem;color:#333}
-  .prog .fig{font-weight:700;color:var(--red);font-size:.9rem}
-  @media(max-width:720px){
-    .prog .tr2{grid-template-columns:7ch 1fr}
-    .prog .desc{grid-column:2}
-  }
-
-  /* red band — manual color page flavor */
+  /* ── red band ── */
   .band{
     background:var(--red);color:#fff;
     padding-top:clamp(40px,7vh,80px);padding-bottom:clamp(40px,7vh,80px);
@@ -212,7 +146,6 @@
     max-width:46ch;line-height:1.4;
   }
 
-  /* ───────────────── footer ───────────────── */
   footer{
     border-top:2px solid var(--ink);
     padding:1.2em var(--pad) 2.6em;
@@ -231,8 +164,7 @@
   <div class="wrap" style="width:100%">
     <div class="id-row">
       <div class="agency">
-        Torey Kohara<br>
-        Director · Cinematographer · Writer
+        Torey Kohara
       </div>
       <div class="right">
         Works Manual<br>
@@ -242,25 +174,17 @@
     </div>
 
     <svg class="worm" viewBox="0 0 640 220" fill="none" stroke="currentColor" stroke-width="30" aria-label="torey wordmark">
-      <!-- t -->
       <path d="M52 18 V112 Q52 142 82 142 H98"/>
       <path d="M20 62 H98"/>
-      <!-- o -->
       <circle cx="176" cy="100" r="43"/>
-      <!-- r -->
       <path d="M262 60 V142"/>
       <path d="M262 104 Q262 60 310 60"/>
-      <!-- e -->
       <path d="M348 100 H434 A43 43 0 1 0 424 128"/>
-      <!-- y -->
       <path d="M472 60 V96 Q472 140 516 140 H556"/>
       <path d="M556 60 V172 Q556 202 526 202 H508"/>
     </svg>
 
-    <div>
-      <h1>Graphics standards<br>&amp; collected works <span>/ films, commercials, writing</span></h1>
-      <p class="doc-no">Secondary page — the primary toreykohara.com is unaffected until promotion.</p>
-    </div>
+    <h1>Films <span>/</span> Scripts</h1>
   </div>
 </section>
 
@@ -296,104 +220,38 @@
     </div>
 
     <div class="spec-col">
-      <p class="spec"><span class="n">1.1.1</span>The designation "Torey Kohara" identifies one person working in three
-      capacities: direction, cinematography, and writing.</p>
-      <p class="spec"><span class="n">1.1.2</span>Primary color is red (PMS 185). Support colors are black, white, and gray.
+      <p class="spec"><span class="n">1.1.1</span>Primary color is red (PMS 185). Support colors are black, white, and gray.
       No other colors are authorized.</p>
-      <p class="spec"><span class="n">1.1.3</span>All typography is set in Helvetica. No second typeface is required, or
+      <p class="spec"><span class="n">1.1.2</span>All typography is set in Helvetica. No second typeface is required, or
       permitted.</p>
 
       <div class="ident">
-        <div class="row"><span class="k">Name</span><span>Torey Kaz Kohara</span></div>
+        <div class="row"><span class="k">Name</span><span>Torey Kohara</span></div>
         <div class="row"><span class="k">Base</span><span>Los Angeles, California</span></div>
-        <div class="row"><span class="k">Duo</span><span>Jon+Torey, with Jon Weiman</span></div>
-        <div class="row"><span class="k">Rep</span><span>Furlined — US commercial representation, 2022</span></div>
-        <div class="row"><span class="k">Est.</span><span>2004</span></div>
+        <div class="row"><span class="k">Works</span><span>Films · Scripts</span></div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ════════ 2 · FILM ════════ -->
-<section class="page wrap" id="film">
+<!-- ════════ 2 · FILMS ════════ -->
+<section class="page wrap" id="films">
   <div class="folio">
     <span class="manual">The Torey Kohara Works Manual</span>
-    <span>Film</span>
+    <span>Films</span>
     <span class="no">2.1</span>
   </div>
-  <h2 class="sec-title">Film</h2>
-  <p class="sec-intro">Documentary and narrative credits, in chronological order.</p>
+  <h2 class="sec-title">Films</h2>
+  <p class="sec-intro">As listed on toreykohara.com.</p>
 
   <div class="cols">
     <div class="table">
-      <div class="tr head">
-        <span>Fig.</span><span>Title</span><span>Year</span><span class="c4">Format</span><span class="c5">Credit</span>
-      </div>
-      <div class="tr">
-        <span class="fig">2.1a</span>
-        <span class="title">A Generation After Genocide</span>
-        <span class="dim">—</span>
-        <span class="c4 dim">Documentary short · Rwanda</span>
-        <span class="c5">Director, with Jon Weiman</span>
-      </div>
-      <div class="tr">
-        <span class="fig">2.1b</span>
-        <span class="title">I Met a Man from Burma</span>
-        <span class="dim">2011</span>
-        <span class="c4 dim">Documentary short</span>
-        <span class="c5">Cinematographer</span>
-      </div>
-      <div class="tr">
-        <span class="fig">2.1c</span>
-        <span class="title">Iago</span>
-        <span class="dim">2019</span>
-        <span class="c4 dim">Short film</span>
-        <span class="c5">Second unit camera</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ════════ 3 · COMMERCIAL ════════ -->
-<section class="page wrap" id="commercial">
-  <div class="folio">
-    <span class="manual">The Torey Kohara Works Manual</span>
-    <span>Commercial</span>
-    <span class="no">3.1</span>
-  </div>
-  <h2 class="sec-title">Commercial</h2>
-  <p class="sec-intro">
-    Selected brand work directed as one half of Jon+Torey.
-  </p>
-
-  <div class="cols">
-    <div class="apps">
-      <div class="app"><span class="fig">3.1a</span><span>Google</span></div>
-      <div class="app"><span class="fig">3.1b</span><span>Facebook</span></div>
-      <div class="app"><span class="fig">3.1c</span><span>McDonald's</span></div>
-      <div class="app"><span class="fig">3.1d</span><span>Chevrolet</span></div>
-      <div class="app"><span class="fig">3.1e</span><span>Hyundai</span></div>
-      <div class="app"><span class="fig">3.1f</span><span>Infiniti</span></div>
-      <div class="app"><span class="fig">3.1g</span><span>Nissan</span></div>
-      <div class="app"><span class="fig">3.1h</span><span>Dove</span></div>
-    </div>
-
-    <div class="side-col">
-      <div class="side-block">
-        <h3>Recognition</h3>
-        <ul>
-          <li>Cannes Lions</li>
-          <li>One Show Pencils</li>
-          <li>Clio Awards</li>
-        </ul>
-      </div>
-      <div class="side-block">
-        <h3>Note</h3>
-        <p class="cap">
-          2015 McDonald's campaign: 6&nbsp;billion+ impressions —
-          reported as the most effective ad in the brand's history.
-        </p>
-      </div>
+      <!-- Replace each slot with a title from the main page:
+           <div class="tr"><span class="fig">2.1a</span><span class="title">TITLE</span></div> -->
+      <div class="tr slot"><span class="fig">2.1a</span><span class="title">Title from the main page</span></div>
+      <div class="tr slot"><span class="fig">2.1b</span><span class="title">Title from the main page</span></div>
+      <div class="tr slot"><span class="fig">2.1c</span><span class="title">Title from the main page</span></div>
+      <div class="tr slot"><span class="fig">2.1d</span><span class="title">Title from the main page</span></div>
     </div>
   </div>
 </section>
@@ -402,35 +260,26 @@
 <section class="band">
   <div class="wrap">
     <svg class="worm" viewBox="0 0 640 220" fill="none" stroke="currentColor" stroke-width="30"><path d="M52 18 V112 Q52 142 82 142 H98"/><path d="M20 62 H98"/><circle cx="176" cy="100" r="43"/><path d="M262 60 V142"/><path d="M262 104 Q262 60 310 60"/><path d="M348 100 H434 A43 43 0 1 0 424 128"/><path d="M472 60 V96 Q472 140 516 140 H556"/><path d="M556 60 V172 Q556 202 526 202 H508"/></svg>
-    <p class="line">Direction. Cinematography. Writing.<br>One system, three applications.</p>
+    <p class="line">Films / Scripts.</p>
   </div>
 </section>
 
-<!-- ════════ 4 · WRITING ════════ -->
-<section class="page wrap" id="writing">
+<!-- ════════ 3 · SCRIPTS ════════ -->
+<section class="page wrap" id="scripts">
   <div class="folio">
     <span class="manual">The Torey Kohara Works Manual</span>
-    <span>Writing</span>
-    <span class="no">4.1</span>
+    <span>Scripts</span>
+    <span class="no">3.1</span>
   </div>
-  <h2 class="sec-title">Writing</h2>
-  <p class="sec-intro">Story-worlds and screenwriting.</p>
+  <h2 class="sec-title">Scripts</h2>
+  <p class="sec-intro">As listed on toreykohara.com.</p>
 
   <div class="cols">
-    <div class="prog">
-      <div class="tr2">
-        <span class="fig">4.1a</span>
-        <span class="title">MV3 / Eluna City</span>
-        <span class="desc">
-          Story-world co-created with Jessie Nickson-Lopez and Roberto Nickson.
-          Sold out at public launch; the team is represented by UTA.
-        </span>
-      </div>
-      <div class="tr2">
-        <span class="fig">4.1b</span>
-        <span class="title">Features &amp; pilots</span>
-        <span class="desc">Original screenplays, in development.</span>
-      </div>
+    <div class="table">
+      <div class="tr slot"><span class="fig">3.1a</span><span class="title">Title from the main page</span></div>
+      <div class="tr slot"><span class="fig">3.1b</span><span class="title">Title from the main page</span></div>
+      <div class="tr slot"><span class="fig">3.1c</span><span class="title">Title from the main page</span></div>
+      <div class="tr slot"><span class="fig">3.1d</span><span class="title">Title from the main page</span></div>
     </div>
   </div>
 </section>
@@ -439,9 +288,8 @@
   <span class="b">© Torey Kohara</span>
   <span>
     <a href="#logotype">1 Identity</a> ·
-    <a href="#film">2 Film</a> ·
-    <a href="#commercial">3 Commercial</a> ·
-    <a href="#writing">4 Writing</a>
+    <a href="#films">2 Films</a> ·
+    <a href="#scripts">3 Scripts</a>
   </span>
   <span>TKH 1430.2 · Set in Helvetica</span>
 </footer>
