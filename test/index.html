@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Torey Kohara — Films / 3D Test</title>
+<meta name="description" content="Test page: the FILMS stills rendered as depth-parallax 3D images.">
+<style>
+  :root{
+    --paper:#f4efe6; --ink:#141816; --red:#c8202b; --hair:#141816;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{background:var(--paper); color:var(--ink);
+    font-family:Helvetica, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px; margin:0 auto; padding:0 20px}
+  header{padding:26px 0 14px}
+  .masthead{display:flex; justify-content:space-between; align-items:baseline;
+    border-bottom:3px solid var(--hair); padding-bottom:12px}
+  .masthead h1{font-size:clamp(20px,3.4vw,32px); letter-spacing:.04em;
+    font-weight:800; text-transform:uppercase}
+  .masthead .tag{font-size:11px; letter-spacing:.14em; text-transform:uppercase}
+  .masthead .tag b{color:var(--red)}
+  .note{display:flex; gap:14px; justify-content:space-between;
+    padding:10px 0; border-bottom:1px solid var(--hair);
+    font-size:11.5px; letter-spacing:.05em; text-transform:uppercase}
+  .note span:last-child{text-align:right}
+  main{padding:34px 0 10px}
+  .film{margin:0 0 46px}
+  .film .head{display:flex; align-items:baseline; gap:14px; margin-bottom:10px}
+  .film .no{font-size:12px; font-weight:800; color:var(--red);
+    letter-spacing:.1em}
+  .film h2{font-size:clamp(15px,2vw,19px); font-weight:800;
+    text-transform:uppercase; letter-spacing:.06em}
+  .film .status{margin-left:auto; font-size:10px; letter-spacing:.12em;
+    text-transform:uppercase; opacity:.55}
+  .stage{position:relative; width:100%; aspect-ratio:16/9; overflow:hidden;
+    background:#101210; border:1px solid var(--hair)}
+  .stage canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+  footer{border-top:3px solid var(--hair); margin-top:22px; padding:14px 0 40px;
+    font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  footer a{color:var(--ink)}
+  @media (prefers-reduced-motion: reduce){ .stage{outline:0} }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="masthead">
+    <h1>Torey Kohara</h1>
+    <div class="tag">Films — <b>3D&nbsp;Test</b> / toreykohara.com/test</div>
+  </div>
+  <div class="note">
+    <span>Move the cursor (or tilt your phone) — each still has depth.</span>
+    <span>Los Angeles, California</span>
+  </div>
+</header>
+
+<main class="wrap" id="films"></main>
+
+<footer class="wrap">
+  <span>Depth-parallax test — placeholder stills, swap in the real FILMS images.</span>
+  <span><a href="/">toreykohara.com</a></span>
+</footer>
+
+<script>
+'use strict';
+/* ================= configuration =================
+ * Each film: src (image), depth (optional precomputed depth PNG, white=near).
+ * If `depth` is missing, depth is computed IN THE BROWSER at load time with
+ * onnxruntime-web + Depth Anything V2 small (quantized) from the CDNs below.
+ * If that fails (offline, CDN blocked), a soft procedural depth keeps the
+ * card alive and a warning lands in the console.
+ */
+const FILMS = [
+  {no:'01', title:'Placeholder — Dunes',    src:'img/film-01.jpg', depth:'img/film-01.depth.png'},
+  {no:'02', title:'Placeholder — Ridge',    src:'img/film-02.jpg', depth:'img/film-02.depth.png'},
+  {no:'03', title:'Placeholder — Corridor', src:'img/film-03.jpg', depth:'img/film-03.depth.png'},
+  {no:'04', title:'Placeholder — Breakers', src:'img/film-04.jpg', depth:'img/film-04.depth.png'},
+];
+const ORT_URL   = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js';
+const ORT_WASM  = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/';
+const MODEL_URL = 'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx';
+const MODEL_SIZE = 518;              // Depth Anything V2 input side
+const PARALLAX  = 0.035;             // max uv shift from pointer
+const IDLE_AMP  = 0.011;             // idle drift amplitude ("a bit of movement")
+const ZOOM      = 1.08;              // overscan hiding displaced edges
+
+/* ================= webgl parallax ================= */
+const VERT = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main(){ vUv = aPos*0.5+0.5; vUv.y = 1.0-vUv.y;
+  gl_Position = vec4(aPos,0.0,1.0); }`;
+const FRAG = `
+precision mediump float;
+varying vec2 vUv;
+uniform sampler2D uImage, uDepth;
+uniform vec2 uOffset, uUvScale, uUvShift;
+void main(){
+  vec2 uv = vUv*uUvScale + uUvShift;                 // cover fit + overscan
+  float d = texture2D(uDepth, uv).r - 0.5;           // centered depth
+  vec2 p = uv + uOffset*d;                            // parallax shift
+  gl_FragColor = texture2D(uImage, p);
+}`;
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pointer = {x:0, y:0};
+addEventListener('pointermove', e => {
+  pointer.x = (e.clientX/innerWidth)*2 - 1;
+  pointer.y = (e.clientY/innerHeight)*2 - 1;
+}, {passive:true});
+addEventListener('deviceorientation', e => {
+  if (e.gamma == null) return;
+  pointer.x = Math.max(-1, Math.min(1, e.gamma/25));
+  pointer.y = Math.max(-1, Math.min(1, (e.beta-45)/25));
+}, {passive:true});
+
+function loadImage(src){
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => res(im); im.onerror = rej;
+    im.src = src;
+  });
+}
+
+/* fallback when no depth is available: soft radial depth, near at bottom */
+function proceduralDepth(w, h){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 64);
+  g.addColorStop(0, '#333'); g.addColorStop(1, '#ccc');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const r = x.createRadialGradient(32, 40, 4, 32, 40, 40);
+  r.addColorStop(0, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = r; x.fillRect(0, 0, 64, 64);
+  return c;
+}
+
+class ParallaxCard {
+  constructor(stage, image, depthSource, seed){
+    this.stage = stage; this.seed = seed;
+    const canvas = document.createElement('canvas');
+    stage.appendChild(canvas);
+    this.canvas = canvas;
+    const gl = canvas.getContext('webgl', {antialias:false, alpha:false});
+    if (!gl){ stage.style.background = `center/cover url(${image.src})`; return; }
+    this.gl = gl;
+    const sh = (type, src) => {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+        throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER,
+      new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    this.u = {
+      offset: gl.getUniformLocation(prog, 'uOffset'),
+      uvScale: gl.getUniformLocation(prog, 'uUvScale'),
+      uvShift: gl.getUniformLocation(prog, 'uUvShift'),
+    };
+    gl.uniform1i(gl.getUniformLocation(prog, 'uImage'), 0);
+    gl.uniform1i(gl.getUniformLocation(prog, 'uDepth'), 1);
+    this.texImage = this.makeTexture(0, image);
+    this.texDepth = this.makeTexture(1, depthSource);
+    this.imageAspect = image.naturalWidth / image.naturalHeight;
+    this.offset = {x:0, y:0};
+    this.visible = true;
+    new IntersectionObserver(es => es.forEach(e => this.visible = e.isIntersecting))
+      .observe(stage);
+    new ResizeObserver(() => this.resize()).observe(stage);
+    this.resize();
+    requestAnimationFrame(t => this.frame(t));
+  }
+  makeTexture(unit, source){
+    const gl = this.gl, t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return t;
+  }
+  setDepth(source){
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.texDepth);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
+  }
+  resize(){
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = this.stage.clientWidth, h = this.stage.clientHeight;
+    this.canvas.width = Math.round(w*dpr);
+    this.canvas.height = Math.round(h*dpr);
+    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    // cover-fit: scale uv so the image fills the stage, then overscan by ZOOM
+    const stageAspect = w/h;
+    let sx = 1, sy = 1;
+    if (stageAspect > this.imageAspect) sy = this.imageAspect/stageAspect;
+    else sx = stageAspect/this.imageAspect;
+    sx /= ZOOM; sy /= ZOOM;
+    this.gl.uniform2f(this.u.uvScale, sx, sy);
+    this.gl.uniform2f(this.u.uvShift, (1-sx)/2, (1-sy)/2);
+    this.draw();
+  }
+  frame(t){
+    if (this.visible && !document.hidden){
+      const idle = reduceMotion ? 0 : IDLE_AMP;
+      const px = reduceMotion ? 0 : pointer.x, py = reduceMotion ? 0 : pointer.y;
+      const tx = px*PARALLAX + idle*Math.sin(t*0.00031 + this.seed*2.1);
+      const ty = py*PARALLAX*0.7 + idle*Math.cos(t*0.00042 + this.seed*1.3);
+      this.offset.x += (tx - this.offset.x)*0.055;
+      this.offset.y += (ty - this.offset.y)*0.055;
+      this.draw();
+    }
+    requestAnimationFrame(tt => this.frame(tt));
+  }
+  draw(){
+    if (!this.gl) return;
+    this.gl.uniform2f(this.u.offset, this.offset.x, this.offset.y);
+    this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4);
+  }
+}
+
+/* ============ in-browser depth (Depth Anything V2, onnx) ============ */
+let ortSessionPromise = null;
+function getDepthSession(){
+  if (!ortSessionPromise){
+    ortSessionPromise = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = ORT_URL; s.onload = res; s.onerror = () => rej(new Error('ort load failed'));
+      document.head.appendChild(s);
+    }).then(() => {
+      ort.env.wasm.wasmPaths = ORT_WASM;
+      return ort.InferenceSession.create(MODEL_URL, {executionProviders:['wasm']});
+    });
+  }
+  return ortSessionPromise;
+}
+async function inferDepth(image){
+  const session = await getDepthSession();
+  const S = MODEL_SIZE;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const x = c.getContext('2d', {willReadFrequently:true});
+  x.drawImage(image, 0, 0, S, S);
+  const {data} = x.getImageData(0, 0, S, S);
+  const mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
+  const input = new Float32Array(3*S*S);
+  for (let i = 0; i < S*S; i++)
+    for (let ch = 0; ch < 3; ch++)
+      input[ch*S*S + i] = (data[i*4 + ch]/255 - mean[ch])/std[ch];
+  const feeds = {};
+  feeds[session.inputNames[0]] =
+    new ort.Tensor('float32', input, [1, 3, S, S]);
+  const out = (await session.run(feeds))[session.outputNames[0]];
+  const v = out.data, n = v.length;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < n; i++){ if (v[i] < lo) lo = v[i]; if (v[i] > hi) hi = v[i]; }
+  const side = Math.round(Math.sqrt(n));
+  const oc = document.createElement('canvas'); oc.width = side; oc.height = side;
+  const ox = oc.getContext('2d');
+  const od = ox.createImageData(side, side);
+  const range = (hi - lo) || 1;
+  for (let i = 0; i < n; i++){
+    const g = Math.round(255*(v[i] - lo)/range);   // model outputs high=near
+    od.data[i*4] = od.data[i*4+1] = od.data[i*4+2] = g; od.data[i*4+3] = 255;
+  }
+  ox.putImageData(od, 0, 0);
+  return oc;
+}
+
+/* ================= page assembly ================= */
+const root = document.getElementById('films');
+FILMS.forEach(async (film, i) => {
+  const el = document.createElement('article');
+  el.className = 'film';
+  el.innerHTML =
+    `<div class="head"><span class="no">${film.no}</span>` +
+    `<h2>${film.title}</h2><span class="status"></span></div>` +
+    `<div class="stage"></div>`;
+  root.appendChild(el);
+  const status = el.querySelector('.status');
+  const stage = el.querySelector('.stage');
+  try {
+    const image = await loadImage(film.src);
+    let depth = null, label = '';
+    if (film.depth){
+      depth = await loadImage(film.depth).catch(() => null);
+      label = 'precomputed depth';
+    }
+    if (!depth){
+      const card = new ParallaxCard(stage, image, proceduralDepth(), i);
+      status.textContent = 'computing depth…';
+      try {
+        card.setDepth(await inferDepth(image));
+        status.textContent = 'depth: computed in browser';
+      } catch (err){
+        console.warn(`[films-3d] in-browser depth failed for ${film.src}:`, err);
+        status.textContent = 'depth: fallback';
+      }
+      return;
+    }
+    new ParallaxCard(stage, image, depth, i);
+    status.textContent = label;
+  } catch (err){
+    console.error(`[films-3d] could not load ${film.src}`, err);
+    status.textContent = 'missing image';
+  }
+});
+</script>
+</body>
+</html>
