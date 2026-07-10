@@ -67,14 +67,16 @@
 <script>
 'use strict';
 /* ================= configuration =================
- * Each film: src (image), depth (optional precomputed depth PNG, white=near).
- * If `depth` is missing, depth is computed IN THE BROWSER at load time with
- * onnxruntime-web + Depth Anything V2 small (quantized) from the CDNs below.
- * If that fails (offline, CDN blocked), a soft procedural depth keeps the
- * card alive and a warning lands in the console.
+ * Each film: src (image), depth (optional precomputed depth PNG, white=near),
+ * glb (optional 3D asset — e.g. TRELLIS output — shown on a turntable card).
+ * Priority: glb > precomputed depth > depth computed IN THE BROWSER at load
+ * time (onnxruntime-web + Depth Anything V2 small from the CDNs below).
+ * Every path degrades gracefully: a failed glb falls back to the image
+ * card, a failed model load falls back to procedural depth.
  */
 const FILMS = [
-  {no:'01', title:'Placeholder — Dunes',    src:'img/film-01.jpg', depth:'img/film-01.depth.png'},
+  {no:'01', title:'Placeholder — Dunes (3D)', glb:'img/film-01.glb',
+   src:'img/film-01.jpg', depth:'img/film-01.depth.png'},
   {no:'02', title:'Placeholder — Ridge',    src:'img/film-02.jpg', depth:'img/film-02.depth.png'},
   {no:'03', title:'Placeholder — Corridor', src:'img/film-03.jpg', depth:'img/film-03.depth.png'},
   {no:'04', title:'Placeholder — Breakers', src:'img/film-04.jpg', depth:'img/film-04.depth.png'},
@@ -283,6 +285,31 @@ async function inferDepth(image){
 }
 
 /* ================= page assembly ================= */
+async function parallaxCardFor(stage, status, film, i){
+  const image = await loadImage(film.src);
+  let depth = null, label = '';
+  if (film.depth){
+    depth = await loadImage(film.depth).catch(() => null);
+    label = 'precomputed depth';
+  }
+  if (!depth){
+    const card = new ParallaxCard(stage, image, proceduralDepth(), i);
+    status.textContent = 'computing depth…';
+    try {
+      card.setDepth(await inferDepth(image));
+      status.textContent = 'depth: computed in browser';
+    } catch (err){
+      console.warn(`[films-3d] in-browser depth failed for ${film.src}:`, err);
+      status.textContent = 'depth: fallback';
+    }
+    return;
+  }
+  new ParallaxCard(stage, image, depth, i);
+  status.textContent = label;
+}
+window.__parallaxCardFor = parallaxCardFor;
+window.__glbCards = [];
+
 const root = document.getElementById('films');
 FILMS.forEach(async (film, i) => {
   const el = document.createElement('article');
@@ -294,32 +321,114 @@ FILMS.forEach(async (film, i) => {
   root.appendChild(el);
   const status = el.querySelector('.status');
   const stage = el.querySelector('.stage');
+  if (film.glb){
+    window.__glbCards.push({stage, status, film, i});
+    document.dispatchEvent(new Event('glb-card'));
+    return;
+  }
   try {
-    const image = await loadImage(film.src);
-    let depth = null, label = '';
-    if (film.depth){
-      depth = await loadImage(film.depth).catch(() => null);
-      label = 'precomputed depth';
-    }
-    if (!depth){
-      const card = new ParallaxCard(stage, image, proceduralDepth(), i);
-      status.textContent = 'computing depth…';
-      try {
-        card.setDepth(await inferDepth(image));
-        status.textContent = 'depth: computed in browser';
-      } catch (err){
-        console.warn(`[films-3d] in-browser depth failed for ${film.src}:`, err);
-        status.textContent = 'depth: fallback';
-      }
-      return;
-    }
-    new ParallaxCard(stage, image, depth, i);
-    status.textContent = label;
+    await parallaxCardFor(stage, status, film, i);
   } catch (err){
     console.error(`[films-3d] could not load ${film.src}`, err);
     status.textContent = 'missing image';
   }
 });
+</script>
+
+<script type="importmap">
+{"imports": {"three": "./vendor/three.module.min.js"}}
+</script>
+<script type="module">
+/* ============ 3D asset cards (e.g. TRELLIS .glb output) ============ */
+import * as THREE from 'three';
+import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ptr = {x:0, y:0};
+addEventListener('pointermove', e => {
+  ptr.x = (e.clientX/innerWidth)*2 - 1;
+  ptr.y = (e.clientY/innerHeight)*2 - 1;
+}, {passive:true});
+
+class GlbCard {
+  constructor(stage, gltf, seed){
+    this.stage = stage; this.seed = seed;
+    const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+    renderer.setClearColor(0x000000, 0);
+    stage.appendChild(renderer.domElement);
+    this.renderer = renderer;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xf4efe6, 0x141816, 2.4));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(1.5, 2, 2.5);
+    scene.add(key);
+    this.scene = scene;
+
+    // center the asset and frame the camera on its bounding sphere
+    const group = new THREE.Group();
+    group.add(gltf.scene);
+    scene.add(group);
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const center = box.getCenter(new THREE.Vector3());
+    gltf.scene.position.sub(center);
+    const radius = box.getSize(new THREE.Vector3()).length()/2;
+    this.group = group;
+    const camera = new THREE.PerspectiveCamera(35, 16/9, radius/100, radius*40);
+    camera.position.set(0, radius*0.25, radius/Math.tan(Math.PI*35/360)*1.12);
+    camera.lookAt(0, 0, 0);
+    this.camera = camera;
+
+    this.visible = true;
+    new IntersectionObserver(es =>
+      es.forEach(e => this.visible = e.isIntersecting)).observe(stage);
+    new ResizeObserver(() => this.resize()).observe(stage);
+    this.resize();
+    requestAnimationFrame(t => this.frame(t));
+  }
+  resize(){
+    const w = this.stage.clientWidth, h = this.stage.clientHeight;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w/h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.render(this.scene, this.camera);
+  }
+  frame(t){
+    if (this.visible && !document.hidden){
+      // gentle swing keeps the face of the asset toward the viewer;
+      // pointer adds a small inspect tilt
+      const idle = reduce ? 0 : 0.30*Math.sin(t*0.00035 + this.seed*1.7);
+      const px = reduce ? 0 : ptr.x, py = reduce ? 0 : ptr.y;
+      const ry = idle + px*0.45, rx = py*0.22;
+      this.group.rotation.y += (ry - this.group.rotation.y)*0.06;
+      this.group.rotation.x += (rx - this.group.rotation.x)*0.06;
+      this.renderer.render(this.scene, this.camera);
+    }
+    requestAnimationFrame(tt => this.frame(tt));
+  }
+}
+
+const loader = new GLTFLoader();
+async function take(){
+  while (window.__glbCards.length){
+    const {stage, status, film, i} = window.__glbCards.shift();
+    status.textContent = 'loading 3d…';
+    try {
+      const gltf = await loader.loadAsync(film.glb);
+      new GlbCard(stage, gltf, i);
+      status.textContent = '3d asset';
+    } catch (err){
+      console.warn(`[films-3d] glb failed for ${film.glb}:`, err);
+      if (film.src){
+        try { await window.__parallaxCardFor(stage, status, film, i); return; }
+        catch (e2){ console.error(e2); }
+      }
+      status.textContent = 'missing 3d asset';
+    }
+  }
+}
+document.addEventListener('glb-card', take);
+take();
 </script>
 </body>
 </html>

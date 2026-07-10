@@ -7,25 +7,43 @@ a bit of 3D movement.
 
 ```
 test/
-  index.html          the /test page (self-contained, no build step)
+  index.html          the /test page (no build step, no CDN needed for 3D)
+  vendor/             self-hosted three.js + GLTFLoader
   img/
     film-0N.jpg           a film still
     film-0N.depth.png     its depth map (grayscale, white = near)
+    film-0N.glb           optional true-3D asset (e.g. TRELLIS output)
 tools/
   generate_depth.py   precompute depth maps (Depth Anything V2 small, ONNX)
+  depth_to_glb.py     image + depth map -> textured 3D relief .glb
   make_placeholders.py  regenerates the current placeholder stills
 ```
 
-## How depth works
+## How each film card works
 
-For each entry in the `FILMS` list in `test/index.html`:
+For each entry in the `FILMS` list in `test/index.html`, in priority order:
 
-1. **Precomputed** — if `img/<name>.depth.png` exists, it is used directly.
-2. **In the browser** — otherwise the page loads `onnxruntime-web` and a
+1. **3D asset** — if the entry has `glb`, the asset renders on a slow
+   turntable (idle swing + pointer/gyro tilt) via self-hosted three.js.
+   Film 01 currently demos this with a relief mesh built from its depth map.
+2. **Precomputed depth** — if `img/<name>.depth.png` exists, the WebGL
+   depth-parallax shader uses it directly.
+3. **In the browser** — otherwise the page loads `onnxruntime-web` and a
    quantized **Depth Anything V2 small** model (~50 MB, cached by the
    browser) and computes the depth map client-side on first view.
-3. **Fallback** — if the model can't load, a soft procedural depth keeps the
-   card alive (with a console warning).
+4. **Fallback** — a failed `.glb` falls back to the parallax card; a failed
+   model load falls back to procedural depth (with console warnings).
+
+## Getting real TRELLIS 3D assets
+
+On any machine with a normal browser (no GPU needed on your side):
+
+1. Open the TRELLIS demo on Hugging Face Spaces
+   (huggingface.co/spaces/trellis-community/TRELLIS or microsoft's official
+   space) — free, sign-in may be required for GPU quota.
+2. Upload a film still, generate, and download the **GLB** extraction.
+3. Save it as `test/img/film-0N.glb`, add `glb:'img/film-0N.glb'` to that
+   film's entry in `test/index.html`, commit, push. Nothing else changes.
 
 Both CDN URLs are constants at the top of the `<script>` in
 `test/index.html` if you ever want to self-host the model.
