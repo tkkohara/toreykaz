@@ -1,25 +1,31 @@
-# toreykaz — Films & Scripts
+# toreykaz — Torey Kohara Works Manual (v2)
 
-A one-page portfolio site for Torey Kohara in the style of
-[searchingforutopian.living](https://searchingforutopian.living/):
-1960s-modernist editorial — warm paper, ink-black grotesque type, poppy-red /
-cobalt / mustard accents, thick rules, numbered index, ticker marquees.
+A secondary page for toreykohara.com, at `/v2/`, so the primary page is
+untouched until this is ready to promote.
+
+Design language: the NASA Graphics Standards Manual (NHB 1430.2, January
+1976) — Helvetica only, hairline rules, numbered sections and figure
+references, red (PMS 185) / black / gray on white, reproduction plates,
+and a worm-style "torey" logotype drawn in SVG.
 
 ## What's here
 
-- `index.html` — the entire site. Self-contained: no libraries, no build step.
-  Only external dependency is Google Fonts (Archivo + Courier Prime), with
-  system fallbacks.
+- `v2/index.html` — the entire page. Self-contained: no libraries, no build
+  step, no webfonts (system Helvetica/Arial stack).
 
-## Sections
+## Content
 
-1. **The Films** — numbered index of the documentary and commercial years,
-   plus a client grid and awards strip.
-2. **The Scripts** — screenplay-cover cards (MV3 · Eluna City, features &
-   pilots, the next one) with rubber-stamp status marks.
-3. **The Short Version** — brief bio and quick facts.
+Strictly factual credits, no narrative copy:
+1. **Identity** — logotype plates and basic facts
+2. **Film** — credit table
+3. **Commercial** — brand list, recognition, representation
+4. **Writing** — MV3 / Eluna City, features & pilots
 
-## Editing
+Facts were compiled from public records (IMDB, Furlined/LBB/shots
+announcements, first-party posts). Verify against the primary site and edit
+the plain HTML directly.
 
-All copy is plain HTML in `index.html`. Film rows live in `#films .index`,
-script covers in `#scripts .covers`, bio in `#about`.
+## Deploying
+
+Copy the `v2/` folder into the toreykohara.com web root → page lives at
+`toreykohara.com/v2/`. Rename or move to `/` when ready to promote.
