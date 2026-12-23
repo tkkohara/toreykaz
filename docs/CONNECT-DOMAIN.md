@@ -1,77 +1,73 @@
-# Connecting your built site to the domain
+# Connect toreykohara.com to this site
 
-Status of your DNS as of 2026-12-23, checked from this session:
+The site is this repo (`tkkohara/toreykaz`, branch
+`claude/toreykohara-films-3d-trellis-xyfvkz`). It is not hosted anywhere
+yet. Host it with GitHub Pages (free, serves this repo directly), then
+point the domain at it. Two facts verified in advance:
 
-- **toreykohara.com is already on Cloudflare.** It resolves to Cloudflare
-  proxy IPs (104.21.35.213 / 172.67.179.227), which means its nameservers
-  point at Cloudflare and **all DNS changes happen at dash.cloudflare.com
-  → your domain → DNS**, not at your registrar.
-- **api.film has no DNS records at all** (nothing to "forget" — it simply
-  isn't connected anywhere). Steps for it are at the bottom in case you
-  ever want it.
+- The repo is public with a root `index.html` (landing) and the 3D films
+  page at `/test/` — ready to serve as-is.
+- toreykohara.com's DNS is managed in **Cloudflare** (it resolves to
+  Cloudflare proxy IPs), so the DNS edits below happen at
+  dash.cloudflare.com, not at the registrar.
 
-## Step 0 — decide the URL shape
+> Heads-up: step 2 repoints the domain — whatever toreykohara.com serves
+> today stops being reachable there. Note the existing DNS records before
+> deleting them so you can revert.
 
-| You want the site at | How it's done |
-|---|---|
-| `toreykohara.com` (whole domain) | DNS record(s) → your host. **Replaces the current site.** |
-| `family.toreykohara.com` (subdomain) | One CNAME record. Current site stays untouched. Easiest. |
-| `toreykohara.com/family` (a path) | **DNS cannot point a path.** Either upload the files to whatever hosts toreykohara.com today, or use a Cloudflare Worker route to proxy `/family/*` to the new host. |
+## 1. Turn on GitHub Pages (~3 clicks)
 
-## Step 1 — tell your host about the domain
+github.com/tkkohara/toreykaz → **Settings → Pages**:
 
-In your hosting dashboard, add the custom domain first (this also tells
-you the exact record values to use):
+1. Source: **Deploy from a branch**.
+2. Branch: **claude/toreykohara-films-3d-trellis-xyfvkz**, folder **/ (root)** → Save.
+3. Wait ~1 minute; the page shows "Your site is live at
+   https://tkkohara.github.io/toreykaz/". Open it and check `/test/` works.
+4. Still in Settings → Pages, set **Custom domain: toreykohara.com** →
+   Save. (GitHub commits a `CNAME` file to the branch — that's expected.)
 
-- **Vercel**: Project → Settings → Domains → add `toreykohara.com` or
-  `family.toreykohara.com`.
-- **Netlify**: Site configuration → Domain management → Add domain.
-- **GitHub Pages**: Repo → Settings → Pages → Custom domain.
-- **Cloudflare Pages** (easiest since you're already on Cloudflare —
-  drag-and-drop the built folder at dash.cloudflare.com → Workers & Pages):
-  Custom domains → add; it creates the DNS record for you automatically.
-  **Done, skip Step 2.**
+## 2. Add the DNS records in Cloudflare
 
-## Step 2 — add the record in Cloudflare DNS
+dash.cloudflare.com → toreykohara.com → **DNS → Records**. Remove the
+existing `A`/`AAAA`/`CNAME` records for `@` (and `www` if present), then add:
 
-dash.cloudflare.com → toreykohara.com → DNS → Records:
+| Type | Name | Value | Proxy |
+|------|------|-------|-------|
+| A | @ | 185.199.108.153 | DNS only (gray) |
+| A | @ | 185.199.109.153 | DNS only (gray) |
+| A | @ | 185.199.110.153 | DNS only (gray) |
+| A | @ | 185.199.111.153 | DNS only (gray) |
+| CNAME | www | tkkohara.github.io | DNS only (gray) |
 
-| Host | Subdomain (`family`) | Apex (`toreykohara.com`) |
-|---|---|---|
-| Vercel | CNAME `family` → `cname.vercel-dns.com` | CNAME `@` → `cname.vercel-dns.com` (Cloudflare allows CNAME at apex) |
-| Netlify | CNAME `family` → `<yoursite>.netlify.app` | A `@` → `75.2.60.5` |
-| GitHub Pages | CNAME `family` → `<username>.github.io` | A `@` → `185.199.108.153`, `.109.153`, `.110.153`, `.111.153` |
-| Squarespace/Wix/other | use the values their "connect a domain" panel shows | same |
+Keep them **DNS only** (gray cloud) until HTTPS works — GitHub can't issue
+its certificate through Cloudflare's proxy.
 
-Replacing the current site at the apex? Delete/replace the existing A or
-CNAME record for `@` — and note what it was first, so you can revert.
+## 3. Finish HTTPS
 
-## Step 3 — the two Cloudflare gotchas
+Back in GitHub Settings → Pages: when the custom domain shows a green
+check, tick **Enforce HTTPS** (appears once the certificate is issued —
+up to ~15 min). Done: the site is live at
 
-1. **Proxy status (orange vs. gray cloud).** While the host is issuing its
-   SSL certificate, set the new record to **DNS only (gray cloud)**. Once
-   the host shows the domain as verified/secured, you may switch the cloud
-   back to Proxied if you want Cloudflare in front.
-2. **SSL/TLS mode.** If the record is Proxied, set SSL/TLS → **Full
-   (strict)** in Cloudflare. "Flexible" causes redirect loops with
-   Vercel/Netlify/Pages.
+- https://toreykohara.com — landing page
+- https://toreykohara.com/test/ — the 3D films page (noindex, unlinked)
 
-Propagation on Cloudflare is minutes. Check with your host's dashboard
-("domain verified") and by opening the URL in a private window.
+Optional afterwards: switch the Cloudflare records to Proxied (orange)
+with SSL/TLS mode **Full (strict)** if you want Cloudflare's CDN in
+front; plain DNS-only also works fine.
 
-## If the site should live at toreykohara.com/family (path)
+## 4. Optional hardening
 
-1. Find out what hosts toreykohara.com today (whoever built/manages it —
-   it's hidden behind Cloudflare's proxy so I can't see it from here).
-   If it's a static host, upload the built site as a `family/` folder.
-2. Or keep the new site on its own host and add a Cloudflare Worker route
-   `toreykohara.com/family*` that fetches from it. More moving parts;
-   only worth it if you can't touch the current host.
+- GitHub → Settings → Pages → **Verified domains**: verify toreykohara.com
+  (one TXT record in Cloudflare) so nobody else can claim it on Pages.
+- Later, to serve from the default branch instead of the long claude/…
+  branch: merge this branch into the default one and flip the Pages
+  branch selector.
 
-## api.film (only if you ever use it)
+## Troubleshooting
 
-The domain has no DNS yet. At the registrar where you bought it:
-either point its nameservers at Cloudflare (add it as a new site in your
-Cloudflare account, free plan is fine) and then follow Steps 1–3 above,
-or add the host's A/CNAME records directly in the registrar's own DNS
-panel using the same values as the table in Step 2.
+- "DNS check unsuccessful" in GitHub → records still Proxied (orange) or
+  old records left behind; make them DNS only and wait a few minutes.
+- Redirect loop → Cloudflare proxy on with SSL mode "Flexible"; use
+  DNS-only, or Proxied + Full (strict).
+- Root shows README or 404 → Pages folder must be **/ (root)** and the
+  branch must contain `index.html` and `.nojekyll` (both are committed).
